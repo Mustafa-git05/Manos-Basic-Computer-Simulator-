@@ -4,7 +4,6 @@
   <b>Run machine code on Mano's Basic Computer and watch every clock cycle from the command line.</b><br>
   Python 3 | No libraries to install | Cycle and instruction stepping | Built-in profiler
 </p>
-
 ---
 
 ## What it does
