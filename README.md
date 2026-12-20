@@ -1,297 +1,164 @@
-# Manos-Basic-Computer-Simulator-
-Cycle-accurate simulator for Mano’s Basic Computer. Loads programs and data from text files into simulated memory and supports step-by-step execution at cycle or instruction level. Fully models the CPU datapath, implements all Mano instructions, and includes CLI debugging and performance profiling (cycles, CPI, memory access).
+<h1 align="center">Mano's Basic Computer Simulator</h1>
 
+<p align="center">
+  <b>Run machine code on Mano's Basic Computer and watch every clock cycle from the command line.</b><br>
+  Python 3 | No libraries to install | Cycle and instruction stepping | Built-in profiler
+</p>
 
+---
 
-Basic Manos Computer Simulator
+## What it does
 
-This program contains a Python implementation of a Mano-style “Basic Computer” simulator.
-It reads a program and initial data from text files, loads them into a simulated memory, and lets you step through execution at cycle or instruction level while printing the micro-operations and updated components.
+The simulator models the Basic Computer from M. Morris Mano's *Computer System Architecture*. It loads a program and its data from two text files, then runs them one clock cycle, one instruction, or one whole program at a time.
 
-Simulator Overview:
+- **Shows every micro-operation.** Each cycle prints the instruction in hand, the register transfer taking place and what it changed.
+- **Covers all 7 memory-reference and 12 register-reference instructions**, with direct and indirect addressing.
+- **Lets you look inside.** Print any register, flag or memory address between steps.
+- **Profiles the program.** Reports total cycles, instructions, average cycles per instruction (CPI) and memory reads and writes.
 
-REGISTERS:
-AR (Address Register, 12 bits)
-PC (Program Counter, 12 bits)
-DR (Data Register, 16 bits)
-AC (Accumulator, 16 bits)
-IR (Instruction Register, 16 bits)
-TR (Temporary Register, 16 bits)
+## Quick start
 
-FLAGS:
-E_flag (Carry flag)
-I_flag (Indirect addressing flag)
-s_flag (Start/Halt)
+You need Python 3.6 or newer. Keep the code, `program.txt` and `data.txt` in the same folder, then run:
 
-COUNTERS / PROFILER:
-seq_count (Current micro-step T0, T1, …)
-inst_count (Number of executed instructions)
-sum_count (Total cycles executed)
-avg_count (Average cycles per instruction)
-RW_count (Total memory reads + writes)
+```
+python "Manos Basic Computer Simmulator Code.py"
+```
 
-MEMORY:
-64K x 16-bit locations, indexed 0–65535
+Type `run` to execute the sample program, then `show all` to see the registers.
 
-SUPPORTED INSTRUCTIONS:
-Memory reference operations (AND, ADD, LDA, STA, BUN, BSA, ISZ)
-Register reference operations (CLA, CLE, CMA, CME, CIR, CIL, INC, SPA, SNA, SZA, SZE, HLT)
-I/O instructions are decoded but not implemented.
+## Commands
 
-The simulator loads two files:
-1. program.txt
-2. data.txt
+| Command | What it does |
+|---|---|
+| `next_cycle` | Executes one clock cycle |
+| `fast_cycle N` | Executes N clock cycles |
+| `next_inst` | Executes one instruction, or finishes the current one |
+| `fast_inst N` | Executes N instructions |
+| `run` | Executes until `HLT` |
+| `show_reg_name AC` | Shows one register: `AC`, `DR`, `AR`, `IR`, `PC` or `TR` |
+| `show mem 0x110` | Shows one memory address |
+| `show mem 0x110 5` | Shows 5 addresses, starting at `0x110` |
+| `show all` | Shows every register and flag |
+| `show profiler` | Shows cycles, instructions, CPI and memory accesses |
+| `end` | Closes the simulator |
 
-Each file contains lines of the form:
-address_hex value_hex
+Addresses can be written in hex with `0x`, or in decimal.
 
-Example program.txt:
-0x100 0x3110
-0x101 0x7040
-0x102 0x2110
-0x103 0x7080
-0x104 0x7001
+## Example
 
-Example data.txt:
-0x110 0x0000
-0x111 0x00A2
-0x112 0x00B3
-0x113 0x00C0
+This is what `next_inst` prints for `0x1110`, which adds the value at address `0x110` to the accumulator:
 
-EXECUTION COMMANDS:
-- next_cycle Executes one cycle (T0, T1, ...)
-- fast_cycle N Executes N cycles
-- next_inst Executes one full instruction
-- fast_inst N Executes N full instructions
-- run Executes until the HLT instruction
-
-INSPECTION COMMANDS:
-- show_reg_name REG (Displays AC, PC, AR, DR, IR, TR)
-- show mem ADDRESS (Displays memory[ADDRESS])
-- show mem ADDRESS COUNT (Displays a range of memory)
-- show all (Displays all registers and flags)
-- show profiler (Displays cycle and instruction counts)
-- end (Exits program)
-
-TO RUN WITH COLAB:
-1. Connect to the cloud.
-2. Update the directory leading to the program.txt and data.txt in the Google Drive.
-3. Run all.
-4. Proceed with the User I/O following the Execution and Inspection Menu.
-
-TO RUN WITH VS CODE:
-1. Change file path of program.txt and data.txt, ensuring both are in the same folder as the code itself.
-2. Run with Python
-3. Use the terminal for User I/O following the Execution and Inspection Menu.
-
-Below is a sample program.txt:
-0x100 0x3110
-0x101 0x7040
-0x102 0x2110
-0x103 0x7080
-0x104 0x7001
-
-Below is a sample data.txt:
-0x110 0x0000
-0x111 0x00A2
-0x112 0x00B3
-0x113 0x00C0
-
-Below is a sample output:
-
-Execution Phase Menu
-=====================================================================
-Please enter your command of interest:
-1. next_cycle – executes one clock cycle.
-2. fast_cycle N – executes N clock cycles in sequence.
-3. next_inst – executes one full instruction cycle.
-4. fast_inst N – executes N instruction cycles in sequence.
-5. run – executes the whole program until it the HLT instruction is encountered 
-
-Inspection Phase Menu
-=====================================================================
-Please enter your command of interest:
-6. show_reg_name REGISTER_NAME
-7. show mem address
-8. show mem address memory_count
-9. show all
-10. show profiler
-11. end - To end the program
-
->> run
-
-Starting program execution...
-
+```
 Instruction in hand: N/A
-
 Micro operation in hand T 0 : AR<- PC
-
 Changed: AR
-
-Instruction in hand: 0x3110
-
+Instruction in hand: 0x1110
 Micro operation in hand T 1 : IR <- M[AR], PC <- PC+1
-
 Changed: IR and PC
-
-Instruction in hand: 0x3110
-
+Instruction in hand: 0x1110
 Micro operation in hand T 2 : D0, …, D7 ← Decode IR(12-14), AR ← IR(0-11), I ← IR(15)
-
 Changed: opp_code and AR and I flag
-
-Instruction in hand: 0x3110
-
+Instruction in hand: 0x1110
 Micro operation in hand T 3 : (direct addressing) No operation
-
 Changed: SC
-
-Instruction in hand: 0x3110
-
-Micro operation in hand T 4 : M[AR] <- AC, SC <-0
-
-Changed: Memory and SC
-
-Instruction in hand: N/A
-
-Micro operation in hand T 0 : AR<- PC
-
-Changed: AR
-
-Instruction in hand: 0x7040
-
-Micro operation in hand T 1 : IR <- M[AR], PC <- PC+1
-
-Changed: IR and PC
-
-Instruction in hand: 0x7040
-
-Micro operation in hand T 2 : D0, …, D7 ← Decode IR(12-14), AR ← IR(0-11), I ← IR(15)
-
-Changed: opp_code and AR and I flag
-
-Micro operation in hand T 3 : AC<- shl AC, AC(10)<-E, E<-AC(15)
-
-Instruction in hand: 0x7040
-
-Changed: E flag and AC and SC
-
-Instruction in hand: N/A
-
-Micro operation in hand T 0 : AR<- PC
-
-Changed: AR
-
-Instruction in hand: 0x2110
-
-Micro operation in hand T 1 : IR <- M[AR], PC <- PC+1
-
-Changed: IR and PC
-
-Instruction in hand: 0x2110
-
-Micro operation in hand T 2 : D0, …, D7 ← Decode IR(12-14), AR ← IR(0-11), I ← IR(15)
-
-Changed: opp_code and AR and I flag
-
-Instruction in hand: 0x2110
-
-Micro operation in hand T 3 : (direct addressing) No operation
-
-Changed: SC
-
-Instruction in hand: 0x2110
-
+Instruction in hand: 0x1110
 Micro operation in hand T 4 : DR <- M[AR]
-
 Changed: DR and SC
+Instruction in hand: 0x1110
+Micro operation in hand T 5 : AC <- AC + DR, E <- Cout, SC <- 0
+Changed: AC and E flag and SC
+```
 
-Instruction in hand: 0x2110
+## How an instruction runs
 
-Micro operation in hand T 5 : AC <- DR, SC <- 0
+Every instruction starts with the same three cycles. What happens next depends on its type.
 
-Changed: AC and SC
+```mermaid
+flowchart LR
+    T0["T0<br/>AR ← PC"] --> T1["T1<br/>IR ← M, PC + 1"]
+    T1 --> T2["T2<br/>Decode IR"]
+    T2 --> D{"Opcode"}
+    D -- "0 to 6" --> M3["T3<br/>Find address"]
+    M3 --> M4["T4 to T6<br/>Use memory"]
+    D -- "7" --> R3["T3<br/>Use registers"]
+```
 
-Instruction in hand: N/A
+### Registers and flags
 
-Micro operation in hand T 0 : AR<- PC
+| Name | Size | Role |
+|---|---|---|
+| `AR` | 12 bits | Address register |
+| `PC` | 12 bits | Program counter |
+| `DR` | 16 bits | Data register |
+| `AC` | 16 bits | Accumulator |
+| `IR` | 16 bits | Instruction register |
+| `TR` | 16 bits | Temporary register, not used by these instructions |
+| `E` | 1 bit | Carry flag |
+| `I` | 1 bit | Indirect addressing flag |
+| `S` | 1 bit | Start/stop flag, cleared by `HLT` |
 
-Changed: AR
+## Instruction set
 
-Instruction in hand: 0x7080
+### Memory-reference instructions
 
-Micro operation in hand T 1 : IR <- M[AR], PC <- PC+1
+Replace `xxx` with the address. In indirect mode, that address holds the address of the data.
 
-Changed: IR and PC
+| Instruction | Direct | Indirect | Cycles | Operation |
+|---|---|---|---|---|
+| `AND` | `0xxx` | `8xxx` | 6 | AC ← AC AND memory |
+| `ADD` | `1xxx` | `9xxx` | 6 | AC ← AC + memory, carry goes to E |
+| `LDA` | `2xxx` | `Axxx` | 6 | AC ← memory |
+| `STA` | `3xxx` | `Bxxx` | 5 | Memory ← AC |
+| `BUN` | `4xxx` | `Cxxx` | 5 | Jump to the address |
+| `BSA` | `5xxx` | `Dxxx` | 6 | Save the return address, then jump |
+| `ISZ` | `6xxx` | `Exxx` | 7 | Add 1 to memory, skip the next instruction if it becomes 0 |
 
-Instruction in hand: 0x7080
+### Register-reference instructions
 
-Micro operation in hand T 2 : D0, …, D7 ← Decode IR(12-14), AR ← IR(0-11), I ← IR(15)
+Each one takes 4 cycles.
 
-Changed: opp_code and AR and I flag
+| Code | Instruction | Operation | Code | Instruction | Operation |
+|---|---|---|---|---|---|
+| `7800` | `CLA` | Clear AC | `7020` | `INC` | Add 1 to AC |
+| `7400` | `CLE` | Clear E | `7010` | `SPA` | Skip if AC is positive |
+| `7200` | `CMA` | Complement AC | `7008` | `SNA` | Skip if AC is negative |
+| `7100` | `CME` | Complement E | `7004` | `SZA` | Skip if AC is zero |
+| `7080` | `CIR` | Rotate AC and E right | `7002` | `SZE` | Skip if E is zero |
+| `7040` | `CIL` | Rotate AC and E left | `7001` | `HLT` | Stop |
 
-Micro operation in hand T 3 : AC<- shr AC, AC(15)<-E, E<-AC(0)
+Input and output instructions (`Fxxx`) are recognised but not supported, so the simulator skips them.
 
-Instruction in hand: 0x7080
+## Writing your own program
 
-Changed: E flag and AC and SC
+Both files use one `address value` pair per line, in hex. Empty lines and lines starting with `#` are ignored. Execution starts at the first address in `program.txt`, and the program should end with `HLT` (`0x7001`).
 
-Instruction in hand: N/A
+The sample program adds numbers from memory and stores the results:
 
-Micro operation in hand T 0 : AR<- PC
+| Address | Code | Instruction | Result |
+|---|---|---|---|
+| `0x100` | `0x7800` | `CLA` | AC = `0x0000` |
+| `0x101` | `0x1110` | `ADD 110` | AC = `0x000A` |
+| `0x102` | `0x3111` | `STA 111` | M[111] = `0x000A` |
+| `0x103` | `0x1112` | `ADD 112` | AC = `0x000D` |
+| `0x104` | `0x1111` | `ADD 111` | AC = `0x0017` |
+| `0x105` | `0x3113` | `STA 113` | M[113] = `0x0017` |
+| `0x106` | `0x7020` | `INC` | AC = `0x0018` |
+| `0x107` | `0x3112` | `STA 112` | M[112] = `0x0018` |
+| `0x108` | `0x1113` | `ADD 113` | AC = `0x002F` |
+| `0x109` | `0x7001` | `HLT` | Stop |
 
-Changed: AR
+The profiler reports:
 
-Instruction in hand: 0x7001
+| Cycles | Instructions | CPI | Memory reads and writes |
+|---|---|---|---|
+| 51 | 10 | 5.1 | 7 |
 
-Micro operation in hand T 1 : IR <- M[AR], PC <- PC+1
+Memory reads and writes count data accesses only, not the instruction fetches.
 
-Changed: IR and PC
+## Files
 
-Instruction in hand: 0x7001
-
-Micro operation in hand T 2 : D0, …, D7 ← Decode IR(12-14), AR ← IR(0-11), I ← IR(15)
-
-Changed: opp_code and AR and I flag
-
-Micro operation in hand T 3 : S<-0
-
-Instruction in hand: 0x7001
-
-Changed: S and SC
-
-Program halted. HLT instruction encountered.
-
-Below is the program profilier!
-
-Below is the profiler of the process: 
-
-The total cycles executed until now is:  23
-
-The total number of instructions executed till now is:  5
-
-The average cycles per instruction (CPI) is:  4.6
-
-The total memory bandwidth until now, which includes number of memory read and writes is:  2
-
->> show all
-
-DR = 0x0
-
-AR = 0x1
-
-AC = 0x0
-
-IR = 0x7001
-
-PC = 0x105
-
-TR = 0x0
-
-E flag = 0b0
-
-I flag = 0b0
-
-S flag = 0b0
-
-Sequence Counter = 0
+| File | Contents |
+|---|---|
+| `Manos Basic Computer Simmulator Code.py` | The simulator |
+| `program.txt` | Sample program |
+| `data.txt` | Sample data |

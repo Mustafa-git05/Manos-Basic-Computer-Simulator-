@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Editors
+.vscode/
+.idea/
+
+# Course files that stay local
+/COE341_Project_Group2/
+/Github Material/
+/simulator_gui.py
+*.pdf
+*.mp4
+*.zip
+
+# Operating system files
+Thumbs.db
+desktop.ini
+.DS_Store

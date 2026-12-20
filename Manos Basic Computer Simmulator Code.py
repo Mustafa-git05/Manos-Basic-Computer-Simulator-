@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 
+import os
+
 """## Main Function, Register Initilizations, and Program/Data Reading - Block 1"""
+
+folder = os.path.dirname(os.path.abspath(__file__))
 
 #Defining the Memory:
 mem=[0] * 65536 #Memory of size 4096 x 16
@@ -10,9 +14,11 @@ program = [] # Initialize program list
 data = []    # Initialize data list
 
 # Importing and reading the program instructions from the file <to run the program change the file path>
-p = open(r"C:\Users\user\Downloads\COE341Proj\program4.txt")
+p = open(os.path.join(folder, "program.txt"))
 for line in p:
   line_data = line.split() #Splitting the input line by line based on a space
+  if not line_data or line_data[0].startswith("#"):
+    continue
   first = int(line_data[0], 16) #input data as hex
   second = int(line_data[1], 16) #input data as hex
   program.append([first, second]) #add entry into array
@@ -20,9 +26,11 @@ for line in p:
 p.close()
 
 # Importing and reading the data from the file <to run the program change the file path>
-p = open(r"C:\Users\user\Downloads\COE341Proj\data4.txt")
+p = open(os.path.join(folder, "data.txt"))
 for line in p:
   line_data = line.split() #Splitting the input line by line based on a space
+  if not line_data or line_data[0].startswith("#"):
+    continue
   first = int(line_data[0], 16) #input data as hex
   second = int(line_data[1], 16) #input data as hex
   data.append([first, second]) #add entry into array
@@ -235,7 +243,7 @@ def CIL():
     # Update E with original AC(15)
     E_flag = msb
 
-    print("Micro operation in hand T",seq_count,": AC<- shl AC, AC(10)<-E, E<-AC(15)")
+    print("Micro operation in hand T",seq_count,": AC<- shl AC, AC(0)<-E, E<-AC(15)")
 
     seq_count=0
     inst_count+=1
@@ -361,7 +369,7 @@ def execute_T_step():
         if seq_count == 3:
             # Indirect: AR <- M[AR]
             if I_flag == 1:
-                AR = mem[AR]
+                AR = mem[AR] & 0xFFF
                 RW_count += 1
                 print("Instruction in hand:", hex(IR))
                 print("Micro operation in hand T", seq_count, ": AR ← M[AR]")
@@ -518,6 +526,17 @@ def execute_T_step():
             elif opp == 6:
 
                 DR = (DR + 1) & 0xFFFF
+
+                print("Instruction in hand:", hex(IR))
+                print("Micro operation in hand T", seq_count, ": DR <- DR + 1")
+                print("Changed: DR and SC")
+                sum_count += 1
+                seq_count+= 1
+                return
+
+        elif seq_count == 6:
+            if opp == 6:
+
                 mem[AR] = DR
                 RW_count += 1
 
@@ -525,12 +544,12 @@ def execute_T_step():
                 if DR == 0:
                     PC = (PC + 1) & 0xFFF
                     print("Micro operation in hand T", seq_count,
-                          ": DR <- DR + 1, M[AR] <- DR, PC <- PC + 1, SC <- 0")
-                    print("Changed: DR, Memory, PC and SC")
+                          ": M[AR] <- DR, PC <- PC + 1, SC <- 0")
+                    print("Changed: Memory, PC and SC")
                 else:
                     print("Micro operation in hand T", seq_count,
-                          ": DR <- DR + 1, M[AR] <- DR, SC <- 0")
-                    print("Changed: DR, Memory and SC")
+                          ": M[AR] <- DR, SC <- 0")
+                    print("Changed: Memory and SC")
 
                 sum_count += 1
                 inst_count += 1
@@ -556,6 +575,12 @@ def execute_T_step():
         elif micro == 0x004: SZA()
         elif micro == 0x002: SZE()
         elif micro == 0x001: HLT()
+        else:
+            print("Instruction in hand:", hex(IR))
+            print("Micro operation in hand T", seq_count, ": unknown register instruction (not supported)")
+            print("Changed: SC")
+            sum_count += 1
+            seq_count = 0
         return
 
     # I/O (D7, I=1) – Not included so ignored for the project
@@ -579,19 +604,19 @@ def show_reg_name(register): #shows content of a register specfied by the user
     # Make all variables defined globally
     globals_dict = globals()
 
-    if name in globals_dict:
+    if name in ("DR", "AR", "AC", "IR", "PC", "TR"):
         value = globals_dict[name]
         return f"{hex(value)} (binary: {value:016b})"
     else:
-        return "No register called,",name," exists please input a valid register"
+        return f"No register called {name} exists, please input a valid register"
 
 
 def show_mem_address(addr): #shows content of ONE memory addr. specfied by user
   global mem
-  if(int(addr)<65535 and int(addr)>=0):
-    return f"M[{int(addr)}] = 0x{mem[int(addr)]:04X} (binary: {mem[int(addr)]:016b})"
+  if(int(addr)<=65535 and int(addr)>=0):
+    return f"M[0x{int(addr):03X}] = 0x{mem[int(addr)]:04X} (binary: {mem[int(addr)]:016b})"
   else:
-    return "Please input a memory addr. less than 65535 and greater than 0"
+    return "Please input a memory address between 0 and 65535"
 
 
 
@@ -638,7 +663,8 @@ def show_all(): #shows contetnt of all the registers and E and I and SC
 
 def show_profiler(): #shows profiler
   global sum_count,inst_count,avg_count,RW_count
-  avg_count=sum_count/inst_count #calculates the CPI
+  if inst_count > 0:
+    avg_count=sum_count/inst_count #calculates the CPI
 
   print("Below is the profiler of the process: ")
   print("The total cycles executed until now is: ",sum_count) #total cycles executed
@@ -689,7 +715,8 @@ def next_inst():
       inst_parse_step()
 
     # T3 (+ instruction execution)
-    execute_T_step()
+    while seq_count != 0:
+        execute_T_step()
 
 
 def fast_inst(N): # Fast_inst N executes N instruction cycles in sequence.
@@ -706,7 +733,8 @@ def fast_inst(N): # Fast_inst N executes N instruction cycles in sequence.
         inst_parse_step()
 
     # T3 (+ instruction execution)
-    execute_T_step()
+    while seq_count != 0:
+        execute_T_step()
 
   return
 
@@ -725,7 +753,7 @@ def run(): #executes the whole program until it the HLT instruction (0x7001) is 
       next_cycle()
 
   print("\nProgram halted. HLT instruction encountered.")
-  print("Below is the program profilier!")
+  print("Below is the program profiler!")
   show_profiler()
 
   return
@@ -744,7 +772,7 @@ Please enter your command of interest:
 2. fast_cycle N – executes N clock cycles in sequence.
 3. next_inst – executes one full instruction cycle.
 4. fast_inst N – executes N instruction cycles in sequence.
-5. run – executes the whole program until it the HLT instruction is encountered \n
+5. run – executes the whole program until the HLT instruction is encountered \n
 Inspection Phase Menu
 =====================================================================
 Please enter your command of interest:
@@ -767,33 +795,36 @@ while True:
     if len(parts) == 0:
         continue
 
-    command = parts[0].lower()
+    try:
+        command = parts[0].lower()
 
-    if command == "next_cycle":
-        next_cycle()
-    elif command == "fast_cycle":
-        fast_cycle(int(parts[1]))
-    elif command == "next_inst":
-        next_inst()
-    elif command == "fast_inst":
-        fast_inst(int(parts[1]))
-    elif command == "run":
-        run()
-    elif command == "show_reg_name":
-        print(show_reg_name(parts[1]))
-    elif command == "show" and len(parts) >= 2 and parts[1].lower() == "mem":
-        start = int(parts[2])
-        if len(parts) == 4:
-            count = int(parts[3])
-            show_mem_address_n(start, count)
+        if command == "next_cycle":
+            next_cycle()
+        elif command == "fast_cycle":
+            fast_cycle(int(parts[1]))
+        elif command == "next_inst":
+            next_inst()
+        elif command == "fast_inst":
+            fast_inst(int(parts[1]))
+        elif command == "run":
+            run()
+        elif command == "show_reg_name":
+            print(show_reg_name(parts[1]))
+        elif command == "show" and len(parts) >= 2 and parts[1].lower() == "mem":
+            start = int(parts[2], 0)
+            if len(parts) == 4:
+                count = int(parts[3])
+                show_mem_address_n(start, count)
+            else:
+                print(show_mem_address(start))
+        elif command == "show" and len(parts) >= 2:
+            if parts[1].lower() == "all":
+                show_all()
+            elif parts[1].lower() == "profiler":
+                show_profiler()
+            else:
+                print("Unknown show command.")
         else:
-            print(show_mem_address(start))
-    elif command == "show" and len(parts) >= 2:
-        if parts[1].lower() == "all":
-            show_all()
-        elif parts[1].lower() == "profiler":
-            show_profiler()
-        else:
-            print("Unknown show command.")
-    else:
+            print("Invalid command. Please try again.")
+    except (IndexError, ValueError):
         print("Invalid command. Please try again.")
