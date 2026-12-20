@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-
 import os
 
 """## Main Function, Register Initilizations, and Program/Data Reading - Block 1"""
